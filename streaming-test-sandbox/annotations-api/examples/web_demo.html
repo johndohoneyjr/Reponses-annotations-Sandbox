@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Streaming Annotations Demo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        
+        .form-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        input[type="text"], textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            background-color: #0056b3;
+        }
+        
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .output-section {
+            margin-top: 30px;
+            padding: 20px;
+            border: 2px solid #28a745;
+            border-radius: 8px;
+            background-color: #f8fff9;
+        }
+        
+        .response-content {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            min-height: 100px;
+        }
+        
+        .placeholder-link {
+            color: #ffc107;
+            font-weight: bold;
+            text-decoration: none;
+            border-bottom: 2px dashed #ffc107;
+        }
+        
+        .active-link {
+            color: #007bff;
+            font-weight: normal;
+            text-decoration: underline;
+            border: none;
+        }
+        
+        .status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: inline-block;
+            margin: 10px 0;
+        }
+        
+        .status.queued {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .status.in-progress {
+            background-color: #cce5ff;
+            color: #0056b3;
+        }
+        
+        .status.completed {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status.failed {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .log-section {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            background-color: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+        }
+        
+        .log-entry .timestamp {
+            color: #9ca3af;
+        }
+        
+        .log-entry .event-type {
+            color: #60a5fa;
+            font-weight: bold;
+        }
+        
+        .annotation-info {
+            background-color: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        
+        .annotation-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: white;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .controls {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌊 Streaming Annotations API Demo</h1>
+            <p>Interactive demonstration of streaming responses with dynamic annotation processing</p>
+        </div>
+        
+        <div class="form-section">
+            <h3>Create Response</h3>
+            <div class="form-group">
+                <label for="model">Model:</label>
+                <select id="model">
+                    <option value="gpt-4o">gpt-4o</option>
+                    <option value="gpt-4o-mini">gpt-4o-mini</option>
+                    <option value="gpt-4.1">gpt-4.1</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="input">Input Text:</label>
+                <textarea id="input" placeholder="Enter your prompt here (try mentioning file generation)...">I need to analyze sales data and create several reports. Please generate:
+1. A summary report with key insights
+2. A detailed CSV file with all transactions: [Transaction Data](sandbox:/mnt/data/transactions.csv)
+3. A visualization chart: [Sales Chart](sandbox:/mnt/data/sales_chart.png)
+4. A configuration file for future analysis: [Config File](sandbox:/mnt/data/config.json)</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="stream"> Enable Streaming
+                </label>
+                <label>
+                    <input type="checkbox" id="background"> Background Processing
+                </label>
+            </div>
+            
+            <button onclick="createResponse()">Create Response</button>
+            <button onclick="clearOutput()">Clear Output</button>
+        </div>
+        
+        <div class="output-section" id="output" style="display: none;">
+            <h3>Response</h3>
+            <div>
+                <strong>Response ID:</strong> <span id="responseId"></span>
+                <span id="responseStatus" class="status"></span>
+            </div>
+            
+            <div class="response-content" id="responseContent">Waiting for response...</div>
+            
+            <div class="controls">
+                <button onclick="refreshResponse()" id="refreshBtn">Refresh</button>
+                <button onclick="addTestAnnotation()" id="annotateBtn">Add Test Annotation</button>
+                <button onclick="simulateFileProcessing()" id="simulateBtn">Simulate File Processing</button>
+            </div>
+            
+            <div class="annotation-info" id="annotations" style="display: none;">
+                <h4>Annotations</h4>
+                <div id="annotationsList"></div>
+            </div>
+            
+            <div class="log-section" id="logSection">
+                <strong>Event Log:</strong>
+                <div id="eventLog"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let currentResponseId = null;
+        let eventSource = null;
+        let placeholderLinks = [];
+        
+        function logEvent(type, message) {
+            const log = document.getElementById('eventLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="timestamp">[${timestamp}]</span> <span class="event-type">${type}</span>: ${message}`;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+        
+        async function createResponse() {
+            const model = document.getElementById('model').value;
+            const input = document.getElementById('input').value;
+            const stream = document.getElementById('stream').checked;
+            const background = document.getElementById('background').checked;
+            
+            if (!input.trim()) {
+                alert('Please enter input text');
+                return;
+            }
+            
+            logEvent('REQUEST', `Creating response with model: ${model}, stream: ${stream}, background: ${background}`);
+            
+            try {
+                const response = await fetch(`${API_BASE}/responses`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: model,
+                        input: input,
+                        stream: stream,
+                        background: background
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                currentResponseId = data.id;
+                placeholderLinks = data.placeholder_links || [];
+                
+                logEvent('SUCCESS', `Response created: ${currentResponseId}`);
+                logEvent('INFO', `Detected ${placeholderLinks.length} placeholder links`);
+                
+                displayResponse(data);
+                
+                if (stream) {
+                    startStreaming();
+                }
+                
+            } catch (error) {
+                logEvent('ERROR', `Failed to create response: ${error.message}`);
+                alert(`Error: ${error.message}`);
+            }
+        }
+        
+        function displayResponse(data) {
+            document.getElementById('output').style.display = 'block';
+            document.getElementById('responseId').textContent = data.id;
+            
+            const statusElement = document.getElementById('responseStatus');
+            statusElement.textContent = data.status;
+            statusElement.className = `status ${data.status}`;
+            
+            if (data.output && data.output.length > 0) {
+                const content = data.output[0].content[0].text;
+                displayContentWithPlaceholders(content);
+            }
+            
+            if (data.annotations && data.annotations.length > 0) {
+                displayAnnotations(data.annotations);
+            }
+        }
+        
+        function displayContentWithPlaceholders(content) {
+            const contentElement = document.getElementById('responseContent');
+            
+            // Replace sandbox links with placeholder styling
+            let htmlContent = content.replace(
+                /\[([^\]]+)\]\(sandbox:\/mnt\/data\/([^)]+)\)/g,
+                '<a href="#" class="placeholder-link" data-filename="$2">$1 (preparing...)</a>'
+            );
+            
+            contentElement.innerHTML = htmlContent;
+        }
+        
+        function startStreaming() {
+            if (eventSource) {
+                eventSource.close();
+            }
+            
+            logEvent('STREAM', 'Starting SSE stream...');
+            eventSource = new EventSource(`${API_BASE}/responses/${currentResponseId}/stream`);
+            
+            let fullText = '';
+            
+            eventSource.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    switch(data.type) {
+                        case 'response.start':
+                            logEvent('STREAM', 'Stream started');
+                            break;
+                            
+                        case 'response.output_text.delta':
+                            if (data.delta) {
+                                fullText += data.delta;
+                                displayContentWithPlaceholders(fullText);
+                                logEvent('STREAM', `Text delta: "${data.delta}"`);
+                            }
+                            break;
+                            
+                        case 'response.output_text.done':
+                            logEvent('STREAM', 'Text generation complete');
+                            break;
+                            
+                        case 'response.annotation':
+                            if (data.annotation) {
+                                logEvent('ANNOTATION', `Received: ${data.annotation.filename}`);
+                                updateLinkWithAnnotation(data.annotation);
+                                addAnnotationToList(data.annotation);
+                            }
+                            break;
+                            
+                        case 'response.done':
+                            logEvent('STREAM', 'Stream completed');
+                            eventSource.close();
+                            eventSource = null;
+                            break;
+                            
+                        case 'error':
+                            logEvent('ERROR', data.error || 'Unknown stream error');
+                            break;
+                    }
+                } catch (e) {
+                    logEvent('ERROR', `Failed to parse stream event: ${e.message}`);
+                }
+            };
+            
+            eventSource.onerror = function(event) {
+                logEvent('ERROR', 'Stream connection error');
+                eventSource.close();
+                eventSource = null;
+            };
+        }
+        
+        function updateLinkWithAnnotation(annotation) {
+            const links = document.querySelectorAll(`[data-filename="${annotation.filename}"]`);
+            links.forEach(link => {
+                link.href = annotation.download_url;
+                link.textContent = link.textContent.replace(' (preparing...)', '');
+                link.className = 'active-link';
+                link.title = `Download: ${annotation.filename}`;
+            });
+        }
+        
+        function displayAnnotations(annotations) {
+            const annotationsSection = document.getElementById('annotations');
+            const annotationsList = document.getElementById('annotationsList');
+            
+            annotationsList.innerHTML = '';
+            annotations.forEach(annotation => {
+                addAnnotationToList(annotation);
+            });
+            
+            annotationsSection.style.display = 'block';
+        }
+        
+        function addAnnotationToList(annotation) {
+            const annotationsList = document.getElementById('annotationsList');
+            const annotationsSection = document.getElementById('annotations');
+            
+            const item = document.createElement('div');
+            item.className = 'annotation-item';
+            item.innerHTML = `
+                <strong>${annotation.filename}</strong><br>
+                <small>Container: ${annotation.container_id} | File: ${annotation.file_id}</small><br>
+                <a href="${annotation.download_url}" target="_blank">${annotation.download_url}</a>
+            `;
+            
+            annotationsList.appendChild(item);
+            annotationsSection.style.display = 'block';
+        }
+        
+        async function refreshResponse() {
+            if (!currentResponseId) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/responses/${currentResponseId}`);
+                const data = await response.json();
+                
+                displayResponse(data);
+                logEvent('INFO', 'Response refreshed');
+                
+            } catch (error) {
+                logEvent('ERROR', `Failed to refresh response: ${error.message}`);
+            }
+        }
+        
+        async function addTestAnnotation() {
+            if (!currentResponseId || placeholderLinks.length === 0) {
+                alert('No response or placeholder links available');
+                return;
+            }
+            
+            const link = placeholderLinks[0];
+            
+            try {
+                const response = await fetch(`${API_BASE}/responses/${currentResponseId}/annotations`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        response_id: currentResponseId,
+                        container_id: `container_${Date.now()}`,
+                        file_id: `file_${Date.now()}`,
+                        filename: link.filename,
+                        file_size: 2048,
+                        mime_type: 'text/csv'
+                    })
+                });
+                
+                const annotation = await response.json();
+                
+                logEvent('SUCCESS', `Added annotation for ${link.filename}`);
+                updateLinkWithAnnotation(annotation);
+                addAnnotationToList(annotation);
+                
+                // Refresh the response to see updated content
+                await refreshResponse();
+                
+            } catch (error) {
+                logEvent('ERROR', `Failed to add annotation: ${error.message}`);
+            }
+        }
+        
+        async function simulateFileProcessing() {
+            if (!currentResponseId || placeholderLinks.length === 0) {
+                alert('No response or placeholder links available');
+                return;
+            }
+            
+            logEvent('INFO', 'Simulating file processing...');
+            
+            // Add annotations for all placeholder links with delays
+            for (let i = 0; i < placeholderLinks.length; i++) {
+                const link = placeholderLinks[i];
+                
+                setTimeout(async () => {
+                    try {
+                        const response = await fetch(`${API_BASE}/responses/${currentResponseId}/annotations`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                response_id: currentResponseId,
+                                container_id: `container_${i + 1}`,
+                                file_id: `file_${Date.now()}_${i}`,
+                                filename: link.filename,
+                                file_size: Math.floor(Math.random() * 10000) + 1000,
+                                mime_type: getMimeType(link.filename)
+                            })
+                        });
+                        
+                        const annotation = await response.json();
+                        
+                        logEvent('SUCCESS', `Processed file: ${link.filename}`);
+                        updateLinkWithAnnotation(annotation);
+                        addAnnotationToList(annotation);
+                        
+                    } catch (error) {
+                        logEvent('ERROR', `Failed to process ${link.filename}: ${error.message}`);
+                    }
+                }, (i + 1) * 2000); // Stagger by 2 seconds each
+            }
+        }
+        
+        function getMimeType(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const mimeTypes = {
+                'csv': 'text/csv',
+                'json': 'application/json',
+                'png': 'image/png',
+                'jpg': 'image/jpeg',
+                'pdf': 'application/pdf',
+                'txt': 'text/plain',
+                'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            };
+            return mimeTypes[ext] || 'application/octet-stream';
+        }
+        
+        function clearOutput() {
+            document.getElementById('output').style.display = 'none';
+            document.getElementById('eventLog').innerHTML = '';
+            document.getElementById('responseContent').innerHTML = 'Waiting for response...';
+            document.getElementById('annotations').style.display = 'none';
+            
+            if (eventSource) {
+                eventSource.close();
+                eventSource = null;
+            }
+            
+            currentResponseId = null;
+            placeholderLinks = [];
+        }
+        
+        // Initialize with example checked
+        document.getElementById('stream').checked = true;
+        
+        logEvent('INFO', 'Demo interface ready. Make sure API server is running on http://localhost:8000');
+    </script>
+</body>
+</html>
